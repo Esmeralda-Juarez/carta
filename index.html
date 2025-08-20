@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Una Sorpresa Para Ti</title>
+<style>
+@font-face {
+    font-family: 'Birds of Paradise';
+    src: url('Birds of Paradise.ttf') format('truetype');
+}
+
+:root {
+    --bg: #000;
+    --fg: #fff;
+    --envelope-bg: #f9f9f9;
+    --flap-bg: #efefef;
+    --theme-blue-main: #2f6dc5;
+    --theme-blue-dark: #1e4a8f;
+    --theme-blue-light: #4c82d3;
+    --card-bg: #faf8f2;
+    --text-dark: #333;
+}
+html, body { height: 100%; }
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    overflow: hidden;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, 'Helvetica Neue', Arial;
+}
+canvas { display: block; position: fixed; inset: 0; z-index: 0; }
+
+#welcome-screen {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    background-color: var(--bg);
+    z-index: 200;
+    padding: 20px;
+    opacity: 1;
+    transition: opacity 1s ease-out;
+}
+#welcome-screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+#welcome-screen h1 {
+    font-family: 'Birds of Paradise', cursive;
+    color: var(--theme-blue-main);
+    font-size: clamp(48px, 10vw, 80px);
+    font-weight: normal;
+    margin-bottom: 15px;
+}
+#welcome-screen p {
+    font-size: clamp(16px, 3vw, 20px);
+    max-width: 600px;
+    line-height: 1.6;
+    margin: 10px auto;
+}
+#welcome-screen .sound-warning {
+    font-size: 14px;
+    opacity: 0.7;
+    margin-top: 20px;
+}
+
+.button-style {
+    padding: 14px 28px;
+    font-size: 16px;
+    letter-spacing: .5px;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(135deg, var(--theme-blue-dark), var(--theme-blue-light));
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(47, 109, 197, 0.4);
+    transition: transform 200ms ease, box-shadow 200ms ease;
+}
+.button-style:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(47, 109, 197, 0.55);
+}
+
+#start-button {
+    margin-top: 30px;
+}
+
+.cta {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+    opacity: 0;
+    transition: transform 800ms ease, opacity 800ms ease, box-shadow 200ms ease;
+    will-change: transform, opacity;
+    z-index: 10;
+}
+.cta.show {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+}
+
+.overlay {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    background: rgba(0,0,0,0.75);
+    opacity: 0; pointer-events: none;
+    transition: opacity 600ms ease;
+    z-index: 100;
+}
+.overlay.open { opacity: 1; pointer-events: auto; }
+
+.card {
+    width: min(800px, 92vw);
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--card-bg);
+    border: 2px solid var(--theme-blue-main);
+    border-radius: 24px;
+    padding: clamp(24px, 5vw, 40px);
+    box-shadow: 0 20px 80px rgba(0, 0, 0, 0.25);
+    transform: translateY(20%) scale(0.9);
+    opacity: 0;
+    transition: transform 800ms cubic-bezier(0.2, 0.9, 0.3, 1), opacity 800ms ease;
+}
+.overlay.open .card {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+}
+
+.card h1, .card p {
+    color: var(--text-dark);
+    font-family: 'Birds of Paradise', cursive;
+    text-align: center;
+    font-weight: normal;
+}
+.card h1 {
+    margin: 0 0 15px;
+    font-size: clamp(48px, 8vw, 70px);
+}
+.card p {
+    line-height: 1.5;
+    font-size: clamp(28px, 4vw, 40px);
+    margin-bottom: 1.2em;
+}
+
+.close {
+    display: block;
+    margin: 24px auto 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, 'Helvetica Neue', Arial;
+    font-size: 14px;
+    padding: 10px 20px;
+}
+
+.envelope-wrapper {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    place-items: center;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 400ms ease-in-out;
+}
+.envelope-wrapper.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+.envelope {
+    position: relative;
+    width: 360px;
+    height: 225px;
+    background-color: var(--envelope-bg);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--theme-blue-main);
+}
+.envelope::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 50%;
+    background-color: var(--envelope-bg);
+    border-bottom: 2px solid var(--theme-blue-main);
+    border-radius: 10px 10px 0 0;
+    z-index: 2;
+}
+.flap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--flap-bg);
+    clip-path: polygon(-2px -2px, calc(100% + 2px) -2px, 50% 50%);
+    transform-origin: top;
+    transition: transform 600ms cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 5;
+}
+.flap::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--theme-blue-main);
+    z-index: -1;
+    clip-path: polygon(0 0, 2.8px 0, 50% calc(50% - 2px), calc(100% - 2.8px) 0, 100% 0, 50% 50%);
+}
+.envelope-wrapper.opening .flap {
+    transform: rotateX(180deg);
+}
+
+.envelope-seal {
+    position: absolute;
+    top: 48%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 28px;
+    color: #e5383b;
+    z-index: 6;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    opacity: 1;
+    transition: opacity 300ms ease-out;
+}
+.envelope-wrapper.opening .envelope-seal {
+    opacity: 0;
+}
+
+
+.open-letter-btn {
+    margin-top: 24px;
+}
+
+.envelope-roman {
+    color: var(--theme-blue-main);
+    font-family: 'Birds of Paradise', cursive;
+    font-size: 40px;
+    margin: 15px 0 0 0;
+    text-shadow: 0 2px 5px rgba(0,0,0,0.4);
+}
+
+.photos-container {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: var(--bg);
+    z-index: 110;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 800ms ease-in-out;
+}
+.photos-container.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.photo-item {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    opacity: 0;
+    transition: opacity 1s ease-in-out;
+}
+.photo-item.active {
+    opacity: 1;
+}
+
+.photo-wrapper {
+    width: auto;
+    height: auto;
+    max-width: 320px;
+    max-height: 420px;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+    overflow: hidden;
+    transform: scale(1);
+    transition: transform 4s ease-in-out;
+}
+.photo-item.active .photo-wrapper {
+    transform: scale(1.1);
+}
+
+.photo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 12px;
+}
+
+.photo-description {
+    font-family: system-ui, sans-serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: #fff;
+    text-align: center;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+    transform: translateY(-10px);
+    transition: transform 0.6s ease 0.5s;
+}
+.photo-item.active .photo-description {
+    transform: translateY(0);
+}
+
+#final-message {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    z-index: 120;
+    color: var(--theme-blue-main);
+    padding: 20px;
+    opacity: 0;
+    transform: translateY(100%);
+    transition: opacity 1.2s ease, transform 1.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+    pointer-events: none;
+}
+#final-message.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+#final-message p {
+    font-family: 'Birds of Paradise', cursive;
+    font-size: clamp(40px, 6vw, 60px);
+    margin: 0;
+    line-height: 1.3;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.3);
+}
+#final-message .copyright {
+    color: #fff;
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: normal;
+    letter-spacing: 0.5px;
+    margin-top: 20px;
+    opacity: 0.7;
+    text-shadow: none;
+}
+#show-music-btn {
+    margin-top: 40px;
+}
+
+#music-player-container {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.9);
+    z-index: 150;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease-in-out;
+}
+#music-player-container.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+#music-player-container h2 {
+    font-family: 'Birds of Paradise', cursive;
+    color: var(--theme-blue-main);
+    font-size: clamp(40px, 7vw, 60px);
+    font-weight: normal;
+    margin-bottom: 40px;
+    text-align: center;
+}
+.song-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 30px;
+    max-width: 90%;
+}
+.song-item {
+    background: #222;
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    width: 250px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+}
+.song-item img {
+    width: 150px;
+    height: 150px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+.song-info {
+    text-align: center;
+    color: #fff;
+}
+.song-info h3 {
+    font-size: 18px;
+    margin: 0 0 5px 0;
+}
+.song-info p {
+    font-size: 14px;
+    opacity: 0.7;
+    margin: 0;
+}
+.song-item audio {
+    width: 100%;
+}
+#close-music-btn {
+    margin-top: 40px;
+}
+
+</style>
+</head>
+<body>
+
+<audio id="background-music" src="musica.mp3" loop></audio>
+
+<div id="welcome-screen">
+    <div>
+        <h1>
+            Una Pequeña Sorpresa Para Ti 💌
+        </h1>
+        <p>
+           ¡¡¡¡...💕Mi amor💕...!!!!
+        </p>
+        <p>
+            No solo festejamos tu cumpleaños si no todo el tiempo que llevamos juntos preparate porque esta es una de 
+            las primeras sorpresas que prepare para ti donde verás un poco de lo mucho que te amo y lo feliz que me haces,
+             tu y yo hemos vivido muchas cosas maravillosas y es por eso que en este día quisiera recordarte un poco de eso.
+
+        </p>
+        <p>
+           <b>
+            TE AMO CON EL ALMA
+           </b>
+        </p>
+        <p class="sound-warning">(Te recomiendo ajustar el sonido para una mejor experiencia)</p>
+        <button id="start-button" class="button-style">Empezar</button>
+    </div>
+</div>
+
+<canvas id="fx"></canvas>
+<button id="continuar" class="cta button-style">CONTINUAR</button>
+
+<div class="envelope-wrapper" id="envelope-wrapper">
+    <p></p>
+    <p></p>
+    <p class="envelope-roman">Agosto - 20</p>
+    <div class="envelope">
+        <div class="flap"></div>
+        <div class="envelope-seal">❤️</div>
+    </div>
+    <button class="open-letter-btn button-style" id="open-letter">Abrir carta</button>
+    <p class="envelope-roman">Felices XX</p>
+</div>
+
+
+<div class="overlay" id="overlay">
+    <div class="card" id="card">
+        <h1>Felices 20 </h1>
+        <h1><b>Mi nenito ❤️</b></h1>
+        <p>
+          Hola mi amor, este día es demasiado importante para los 2 por qué no solo festejamos tu cumpleaños mi neno (20 años amor ya estás viejo jsjs),
+          sino que también todo el tiempo que llevamos juntos como pareja ya 2 años mi vida y no sabes lo maravilloso que ha sido este tiempo estar a tu
+          lado donde cada día me demuestras tu amor y tu enorme cariño hacía ami, yo se que siempre haces de todo con la intención de verme sonreír, y
+          quiero regresarte un poco de todo lo que tú has hecho por mi, por eso es que estoy muy agradecida con Dios y con la vida por haberte puesto 
+          en la mía y asi tener el privilegio de disfrutar del gran y maravilloso hombre que eres dónde espero que me sigas dando la oportunidad de
+          seguir haciéndolo y permitiendome estar más tiempo a tu lado para poder seguir demostrandote todo el amor que te tengo, seguir festejando más 
+          momentos como éstos juntos y poder realizar todos nuestros sueños y metas siempre juntos como siempre hemos querido, sabes que te amo con el 
+          alma y con el corazón espero y nunca lo olvides y siempre lo tengas presente.
+
+        </p>
+        <p>
+          <b>Feliz cumpleaños mi vida y felices 2 años juntos te amo y te seguiré amando hasta donde tú me lo permitas eres lo mejor que me pudo haber
+          pasado y no hay mejor persona que tú para compartir mi vida siempre te voy a desear lo mejor y siempre te voy apoyar en todo lo que quieras
+          y necesites no olvides que más que tú novia soy tu mejor amiga te amo y te mando muchos besos mi NENITO
+          </b>
+        </p>
+        <p>
+            Espero que esto te haya gustado demasiado no es gran cosa pero es un poco de lo mucho qué te amo y esté día quiero que lo disfrutes como nunca
+             mi amor porque está lleno de sorpresas y cosas maravillosas TE AMO MI VIDA.!
+        </p>
+        
+        <button class="close button-style" id="cerrar">Cerrar</button>
+    </div>
+</div>
+
+<div class="photos-container" id="photos-container">
+    <div class="photo-item">
+        <div class="photo-wrapper">
+            <img src="foto0.jpg" alt="Foto 0" class="photo-img">
+        </div>
+        <p class="photo-description">Te mereces siempre lo mejor en esta y en todas las vidas</p>
+    </div>
+    <div class="photo-item">
+        <div class="photo-wrapper">
+            <img src="foto4.jpg" alt="Foto 1" class="photo-img">
+        </div>
+        <p class="photo-description">Felices 20 años mi corazón</p>
+    </div>
+    <div class="photo-item">
+        <div class="photo-wrapper">
+            <img src="foto2.jpg" alt="Foto 2" class="photo-img">
+        </div>
+        <p class="photo-description">Sabes que te amo demasiado y eres lo más importante para mí</p>
+    </div>
+    <div class="photo-item">
+        <div class="photo-wrapper">
+            <img src="foto3.jpg" alt="Foto 3" class="photo-img">
+        </div>
+        <p class="photo-description">y lo feliz que estoy por haberte conocido.</p>
+    </div>
+    <div class="photo-item">
+        <div class="photo-wrapper">
+            <img src="foto1.jpg" alt="Foto 4" class="photo-img">
+        </div>
+        <p class="photo-description">Eres lo mejor que me pudo haber pasado</p>
+    </div>
+    <div class="photo-item">
+        <div class="photo-wrapper">
+            <img src="foto5.jpg" alt="Foto 5" class="photo-img">
+        </div>
+        <p class="photo-description">Disfruta tu día como si fuera el último.</p>
+    </div>
+    <div class="photo-item">
+        <div class="photo-wrapper">
+            <img src="foto7.jpg" alt="Foto 6" class="photo-img">
+        </div>
+        <p class="photo-description">Seguiremos pasando momentos divertidos como siempre.</p>
+    </div>
+    <div class="photo-item">
+        <div class="photo-wrapper">
+            <img src="foto6.jpg" alt="Foto 6" class="photo-img">
+        </div>
+        <p class="photo-description">Por qué tú y yo juntos toda la vida.</p>
+    </div>
+</div>
+
+<div id="final-message">
+    <div>
+        <p>Espero que te haya gustado.</p>
+        <p>Sé que no es mucho,</p>
+        <p>pero lo hice con mucho amor.</p>
+        <p class="copyright">©JUAREZ A 20-08-25</p>
+    </div>
+    <button id="show-music-btn" class="button-style">Canciones</button>
+</div>
+
+<div id="music-player-container">
+    <h2>Canciones que me recuerdan a ti</h2>
+    <div class="song-list">
+        <div class="song-item">
+            <img src="album1.jpg" alt="Carátula del Álbum 1">
+            <div class="song-info">
+                <h3>SUEÑO GUAJIRO</h3>
+                <p>Artista: Camilo Norteño </p>
+            </div>
+            <audio controls src="cancion1.mp3"></audio>
+        </div>
+        <div class="song-item">
+            <img src="album2.jpg" alt="Carátula del Álbum 2">
+            <div class="song-info">
+                <h3>SI, SI ERES TU</h3>
+                <p>Artista: Los Parras</p>
+            </div>
+            <audio controls src="cancion2.mp3"></audio>
+        </div>
+        <div class="song-item">
+            <img src="album3.jpg" alt="Carátula del Álbum 3">
+            <div class="song-info">
+                <h3>Yo me quedo aqui contigo</h3>
+                <p>Artista: La Adictiva</p>
+            </div>
+            <audio controls src="cancion3.mp3"></audio>
+        </div>
+    </div>
+    <button id="close-music-btn" class="button-style">Cerrar</button>
+</div>
+
+
+<script>
+(() => {
+    const canvas = document.getElementById('fx');
+    const ctx = canvas.getContext('2d');
+    const DPR = Math.min(2, window.devicePixelRatio || 1);
+    const COLORS = ['#0077b6', '#0d3b66', '#90e0ef', '#caf0f8', '#ffd700', '#ffc300'];
+    const STATE = { FREE: 0, MORPH: 1, HOLD: 2, DISPERSE: 3, FADE: 4 };
+    let W = 0, H = 0;
+    let particles = [];
+    const COUNT = 3000;
+
+    function resize(){
+        W = canvas.width = Math.floor(innerWidth * DPR);
+        H = canvas.height = Math.floor(innerHeight * DPR);
+        canvas.style.width = innerWidth + 'px';
+        canvas.style.height = innerHeight + 'px';
+    }
+    addEventListener('resize', () => {resize(); if(timeline.state === STATE.MORPH || timeline.state === STATE.HOLD){setTargetsToHeartAndText();}});
+    resize();
+
+    function rand(a,b){return a + Math.random()*(b-a);}
+
+    class Particle{
+        constructor(){
+            this.x = rand(0, W); this.y = rand(0, H);
+            this.vx = rand(-0.2, 0.2); this.vy = rand(-0.2, 0.2);
+            this.tx = this.x; this.ty = this.y;
+            this.size = rand(1.5, 2.5) * DPR;
+            this.color = COLORS[(Math.random()*COLORS.length)|0];
+            this.alpha = 1; this.t = 0; this.speed = rand(0.004, 0.012);
+        }
+        step(){
+            if(timeline.state === STATE.FREE){
+                this.x += this.vx; this.y += this.vy;
+                this.vx += rand(-0.01, 0.01); this.vy += rand(-0.01, 0.01);
+                this.vx *= 0.99; this.vy *= 0.99;
+                if(this.x < -10) this.x = W+10; if(this.x > W+10) this.x = -10;
+                if(this.y < -10) this.y = H+10; if(this.y > H+10) this.y = -10;
+            } else if(timeline.state === STATE.MORPH || timeline.state === STATE.HOLD){
+                this.t = Math.min(1, this.t + this.speed);
+                const ease = p => p<0.5 ? 4*p*p*p : 1 - Math.pow(-2*p+2, 3)/2;
+                const k = ease(this.t);
+                this.x += (this.tx - this.x) * k * 0.04;
+                this.y += (this.ty - this.y) * k * 0.04;
+            } else if(timeline.state === STATE.DISPERSE){
+                this.x += this.vx; this.y += this.vy; this.alpha *= 0.985;
+            } else if(timeline.state === STATE.FADE){
+                this.alpha *= 0.96;
+            }
+        }
+        draw(){
+            ctx.globalAlpha = Math.max(0, Math.min(1, this.alpha));
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+            ctx.fill();
+        }
+    }
+
+    particles = Array.from({length: COUNT}, () => new Particle());
+
+    const off = document.createElement('canvas');
+    const offCtx = off.getContext('2d');
+    const offText = document.createElement('canvas');
+    const offTextCtx = offText.getContext('2d');
+
+    function drawHeartPath(ctx, cx, cy, size){
+        ctx.beginPath();
+        const steps = 900;
+        const scaleHeart = 0.75;
+        for(let i=0;i<=steps;i++){
+            const t = (i/steps) * Math.PI * 2;
+            const x = 16 * Math.pow(Math.sin(t),3);
+            const y = 13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t);
+            const px = cx + (x * size * 0.08 * scaleHeart);
+            const py = cy - (y * size * 0.08 * scaleHeart);
+            if(i===0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+    }
+
+    function fitTwoLines(ctx, line1, line2, maxWidth, maxHeight, baseFont){
+        let fontSize = Math.floor(Math.min(maxHeight / 2.4, maxWidth / Math.max(1, line1.length, line2.length) * 1.8));
+        fontSize = Math.max(12, fontSize);
+        const lineGap = 0.3;
+        while(fontSize > 12){
+            ctx.font = `bold ${fontSize}px ${baseFont}`;
+            const w1 = ctx.measureText(line1).width;
+            const w2 = ctx.measureText(line2).width;
+            const heightNeeded = fontSize * (2 + lineGap);
+            const widthOk = Math.max(w1, w2) <= maxWidth;
+            if(widthOk && heightNeeded <= maxHeight) break;
+            fontSize -= 2;
+        }
+        return { fontSize, lineHeight: Math.round(fontSize * (1 + lineGap)) };
+    }
+
+    function setTargetsToHeartAndText(){
+        off.width = offText.width = W;
+        off.height = offText.height = H;
+        offCtx.clearRect(0,0,W,H);
+        offTextCtx.clearRect(0,0,W,H);
+
+        const size = Math.min(W, H) * 0.45;
+        const cx = W/2, cy = H/2 - size*0.02;
+
+        offCtx.lineWidth = Math.max(4*DPR, size*0.06);
+        offCtx.strokeStyle = '#ffffff';
+        drawHeartPath(offCtx, cx, cy, size);
+        offCtx.stroke();
+
+        const innerW = size * 0.95;
+        const innerH = size * 0.7;
+        const line1 = 'FELIZ CUMPLEAÑOS';
+        const line2 = 'MI       NENITO';
+        const baseFont = 'system-ui';
+        const { fontSize, lineHeight } = fitTwoLines(offTextCtx, line1, line2, innerW, innerH, baseFont);
+
+        offTextCtx.textAlign = 'center';
+        offTextCtx.textBaseline = 'middle';
+        offTextCtx.fillStyle = '#ffffff';
+        offTextCtx.font = `bold ${fontSize}px ${baseFont}`;
+        const totalTextHeight = lineHeight * 2 - (lineHeight - fontSize);
+        const startY = cy - totalTextHeight/2 + fontSize/2;
+        offTextCtx.fillText(line1, cx, startY);
+        offTextCtx.fillText(line2, cx, startY + lineHeight);
+        offCtx.drawImage(offText, 0, 0);
+
+        const img = offCtx.getImageData(0,0,W,H).data;
+        const textImg = offTextCtx.getImageData(0,0,W,H).data;
+        const ptsText = [];
+        const ptsHeart = [];
+        const SAMPLE = Math.max(1, Math.floor(2 * DPR));
+
+        for(let y=0; y<H; y+=SAMPLE){
+            for(let x=0; x<W; x+=SAMPLE){
+                const idx = (y*W + x) * 4 + 3;
+                if(textImg[idx] > 128){
+                    ptsText.push({x, y});
+                    ptsText.push({x: x+rand(-0.5,0.5), y: y+rand(-0.5,0.5)});
+                } else if(img[idx] > 128){
+                    ptsHeart.push({x, y});
+                }
+            }
+        }
+        shuffle(ptsText);
+        shuffle(ptsHeart);
+
+        const TEXT_RATIO = 0.55;
+        const total = particles.length;
+        const nText = Math.min(ptsText.length, Math.floor(total * TEXT_RATIO));
+        const nHeart = Math.min(ptsHeart.length, total - nText);
+        const pts = ptsText.slice(0, nText).concat(ptsHeart.slice(0, nHeart));
+        const needed = Math.min(pts.length, total);
+
+        for(let i=0;i<particles.length;i++){
+            const p = particles[i];
+            if(i < needed){
+                const t = pts[i];
+                p.tx = t.x; p.ty = t.y; p.t = 0;
+            } else {
+                const side = Math.floor(Math.random()*4);
+                if(side===0){p.tx=rand(0,W); p.ty=-20;}
+                if(side===1){p.tx=W+20; p.ty=rand(0,H);}
+                if(side===2){p.tx=rand(0,W); p.ty=H+20;}
+                if(side===3){p.tx=-20; p.ty=rand(0,H);}
+                p.t = 0;
+            }
+        }
+    }
+
+    function shuffle(a){for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+    const timeline = { start: performance.now(), state: STATE.FREE, morphStart: null };
+
+    function updateState(now){
+        const t = (now - timeline.start)/1000;
+        if(timeline.state === STATE.FREE && t >= 2){
+            timeline.state = STATE.MORPH;
+            timeline.morphStart = now;
+            setTargetsToHeartAndText();
+        }
+        else if(timeline.state === STATE.MORPH){
+            const near = particles.reduce((acc,p)=> acc + (Math.hypot(p.tx-p.x, p.ty-p.y) < 4*DPR ? 1:0), 0);
+            const morphT = (now - (timeline.morphStart||now))/1000;
+            if(morphT >= 3.5 && near > particles.length * 0.88){
+                timeline.state = STATE.HOLD;
+                timeline.holdStart = now;
+            }
+        } else if(timeline.state === STATE.HOLD){
+            const holdT = (now - timeline.holdStart)/1000;
+            if(holdT >= 4){
+                particles.forEach(p=>{
+                    const ang=Math.atan2(p.y-H/2,p.x-W/2);
+                    const sp=rand(1.2,3.2)*DPR;
+                    p.vx=Math.cos(ang)*sp+rand(-0.5,0.5);
+                    p.vy=Math.sin(ang)*sp+rand(-0.5,0.5);
+                });
+                timeline.state = STATE.DISPERSE;
+                timeline.disperseStart = now;
+            }
+        } else if(timeline.state === STATE.DISPERSE){
+            const dT = (now - timeline.disperseStart)/1000;
+            if(dT >= 2.5){
+                timeline.state = STATE.FADE;
+                setTimeout(()=> document.getElementById('continuar').classList.add('show'), 400);
+            }
+        }
+    }
+
+    function loop(now){
+        updateState(now);
+        ctx.clearRect(0,0,W,H);
+        for(const p of particles){ p.step(); p.draw(); }
+        requestAnimationFrame(loop);
+    }
+
+    // DOM Elements
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const startButton = document.getElementById('start-button');
+    const continuarBtn = document.getElementById('continuar');
+    const overlay = document.getElementById('overlay');
+    const cerrarBtn = document.getElementById('cerrar');
+    const envelopeWrapper = document.getElementById('envelope-wrapper');
+    const openLetterBtn = document.getElementById('open-letter');
+    const card = document.getElementById('card');
+    const photosContainer = document.getElementById('photos-container');
+    const finalMessage = document.getElementById('final-message');
+    const backgroundMusic = document.getElementById('background-music');
+    
+    const showMusicBtn = document.getElementById('show-music-btn');
+    const musicPlayerContainer = document.getElementById('music-player-container');
+    const closeMusicBtn = document.getElementById('close-music-btn');
+    const songAudios = document.querySelectorAll('.song-list audio');
+
+
+    // Event Listeners
+    startButton.addEventListener('click', () => {
+        if (backgroundMusic.paused) {
+            backgroundMusic.play().catch(e => console.error("La reproducción de audio fue bloqueada."));
+        }
+        welcomeScreen.classList.add('hidden');
+        requestAnimationFrame(loop);
+    });
+
+    continuarBtn.addEventListener('click', () => {
+        continuarBtn.style.display = 'none';
+        envelopeWrapper.classList.add('show');
+    });
+
+    openLetterBtn.addEventListener('click', () => {
+        envelopeWrapper.classList.add('opening');
+        setTimeout(() => {
+            overlay.classList.add('open');
+        }, 400);
+        setTimeout(() => {
+            envelopeWrapper.classList.remove('show');
+        }, 1000);
+    });
+    
+    cerrarBtn.addEventListener('click', () => {
+        card.style.transform = 'translateY(20%) scale(0.9)';
+        card.style.opacity = '0';
+        setTimeout(() => {
+            overlay.classList.remove('open');
+            startPhotoSequence();
+        }, 800);
+    });
+
+    showMusicBtn.addEventListener('click', () => {
+        finalMessage.classList.remove('visible');
+        musicPlayerContainer.classList.add('show');
+    });
+
+    closeMusicBtn.addEventListener('click', () => {
+        musicPlayerContainer.classList.remove('show');
+        finalMessage.classList.add('visible');
+    });
+
+    // ===== Lógica para reproducir canciones locales =====
+    songAudios.forEach(audio => {
+        audio.addEventListener('play', () => {
+            // Pausa la música de fondo si está sonando
+            if (!backgroundMusic.paused) {
+                backgroundMusic.pause();
+            }
+            // Pausa las otras canciones para que solo suene una a la vez
+            songAudios.forEach(otherAudio => {
+                if (otherAudio !== audio) {
+                    otherAudio.pause();
+                }
+            });
+        });
+    });
+
+
+    function startPhotoSequence() {
+        const photoItems = document.querySelectorAll('.photo-item');
+        if (photoItems.length === 0) {
+            finalMessage.classList.add('visible');
+            return;
+        }
+
+        const PHOTO_DURATION = 4000;
+        const TRANSITION_DURATION = 1000;
+        let currentIndex = 0;
+
+        photosContainer.classList.add('show');
+
+        function displayPhoto(index) {
+            if (index >= photoItems.length) {
+                setTimeout(() => {
+                    photosContainer.classList.remove('show');
+                    finalMessage.classList.add('visible');
+                }, TRANSITION_DURATION);
+                return;
+            }
+
+            const currentItem = photoItems[index];
+            currentItem.classList.add('active');
+
+            setTimeout(() => {
+                currentItem.classList.remove('active');
+                setTimeout(() => {
+                    displayPhoto(index + 1);
+                }, TRANSITION_DURATION);
+            }, PHOTO_DURATION);
+        }
+        
+        displayPhoto(currentIndex);
+    }
+})();
+</script>
+</body>
+</html>
