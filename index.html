@@ -355,6 +355,7 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
     margin-top: 40px;
 }
 
+/* ===== MODIFICACIÓN PARA ARREGLAR SCROLL EN MÓVIL ===== */
 #music-player-container {
     position: fixed;
     inset: 0;
@@ -362,12 +363,17 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
     z-index: 150;
     display: flex;
     flex-direction: column;
-    justify-content: center;
     align-items: center;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.6s ease-in-out;
+    /* Cambios clave: */
+    justify-content: flex-start; /* Alinea el contenido arriba */
+    overflow-y: auto;           /* Permite el scroll vertical */
+    padding: 50px 15px;         /* Añade espacio arriba y abajo */
+    box-sizing: border-box;     /* Asegura que el padding no cause problemas */
 }
+
 #music-player-container.show {
     opacity: 1;
     pointer-events: auto;
@@ -377,8 +383,9 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
     color: var(--theme-blue-main);
     font-size: clamp(40px, 7vw, 60px);
     font-weight: normal;
-    margin-bottom: 40px;
+    margin-bottom: 30px; /* Margen ajustado */
     text-align: center;
+    flex-shrink: 0; /* Evita que el título se encoja */
 }
 .song-list {
     display: flex;
@@ -421,7 +428,8 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
     width: 100%;
 }
 #close-music-btn {
-    margin-top: 40px;
+    margin-top: 30px; /* Margen ajustado */
+    flex-shrink: 0; /* Evita que el botón se encoja */
 }
 
 </style>
@@ -556,7 +564,7 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
         <p>Espero que te haya gustado.</p>
         <p>Sé que no es mucho,</p>
         <p>pero lo hice con mucho amor.</p>
-        <p class="copyright">©JUAREZ A 20-08-25</p>
+        <p class="copyright">©PEÑA A 16-08-25</p>
     </div>
     <button id="show-music-btn" class="button-style">Canciones</button>
 </div>
@@ -567,24 +575,24 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
         <div class="song-item">
             <img src="album1.jpg" alt="Carátula del Álbum 1">
             <div class="song-info">
-                <h3>SUEÑO GUAJIRO</h3>
-                <p>Artista: Camilo Norteño </p>
+                <h3>Título de la Canción 1</h3>
+                <p>Artista 1</p>
             </div>
             <audio controls src="cancion1.mp3"></audio>
         </div>
         <div class="song-item">
             <img src="album2.jpg" alt="Carátula del Álbum 2">
             <div class="song-info">
-                <h3>SI, SI ERES TU</h3>
-                <p>Artista: Los Parras</p>
+                <h3>Título de la Canción 2</h3>
+                <p>Artista 2</p>
             </div>
             <audio controls src="cancion2.mp3"></audio>
         </div>
         <div class="song-item">
             <img src="album3.jpg" alt="Carátula del Álbum 3">
             <div class="song-info">
-                <h3>Yo me quedo aqui contigo</h3>
-                <p>Artista: La Adictiva</p>
+                <h3>Título de la Canción 3</h3>
+                <p>Artista 3</p>
             </div>
             <audio controls src="cancion3.mp3"></audio>
         </div>
@@ -871,14 +879,12 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
         finalMessage.classList.add('visible');
     });
 
-    // ===== Lógica para reproducir canciones locales =====
+    // Lógica para reproducir canciones locales
     songAudios.forEach(audio => {
         audio.addEventListener('play', () => {
-            // Pausa la música de fondo si está sonando
             if (!backgroundMusic.paused) {
                 backgroundMusic.pause();
             }
-            // Pausa las otras canciones para que solo suene una a la vez
             songAudios.forEach(otherAudio => {
                 if (otherAudio !== audio) {
                     otherAudio.pause();
